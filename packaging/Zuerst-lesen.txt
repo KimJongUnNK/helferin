@@ -10,7 +10,7 @@ HELFERLEIN – so geht's los
    Sagt macOS „beschädigt“: Terminal öffnen und eingeben
       xattr -cr /Applications/Helferlein.app
 
-3. Helferlein bereitet sich einmalig vor (lädt die KI, ca. 5 GB) und fragt dann
+3. Helferlein bereitet sich einmalig vor (lädt die KI, nur 0,4 GB) und fragt dann
    nach deinem Namen, deinen Programmen und wie er mit dir reden soll.
 
 4. Mikrofon und Spracherkennung erlauben, wenn macOS fragt.
@@ -20,6 +20,8 @@ Tipps
 • Rechts oben in der Menüleiste ist Helferlein immer erreichbar.
 • ⌘ zweimal kurz drücken (in jedem Programm) = Helferlein springt auf und hört zu.
   Dafür einmal „Bedienungshilfen“ erlauben (Helferlein fragt beim ersten Start).
+• „Öffne Spotify“, „Mach den Rechner auf“, „Starte Photoshop“ – Helferlein öffnet
+  jedes Programm auf deinem Mac, sofort und ohne auf die KI zu warten.
 • Enter = leise stellen und tippen. „Sprechen“ = wieder reden.
 • Zahnrad (oder Rechtsklick aufs Menüleisten-Symbol) = Einstellungen:
   Profil & Stil, Programme, Stimme, Mikrofon, KI-Modell, Dokumente, Rechte,

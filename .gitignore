@@ -3,3 +3,7 @@ build/
 __pycache__/
 *.pyc
 .DS_Store
+windows/**/bin/
+windows/**/obj/
+publish/
+dist/

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODEL="${HELFERLEIN_MODEL:-qwen2.5:7b}"
+MODEL="${HELFERLEIN_MODEL:-qwen2.5:0.5b}"   # leichtestes Modell = schnellste Antworten
 SUPPORT="$HOME/Library/Application Support/Helferlein"
 APPDIR="$HOME/Applications"
 AGENT_ID="at.boenke.helferlein"
@@ -54,7 +54,7 @@ if ! curl -fs http://127.0.0.1:11434/api/tags >/dev/null; then
   curl -fs http://127.0.0.1:11434/api/tags >/dev/null || die "Ollama startet nicht. Einmal Ollama.app per Hand öffnen und nochmal versuchen."
 fi
 
-say_step "Lade Sprachmodell $MODEL (ca. 4–5 GB, dauert etwas)"
+say_step "Lade Sprachmodell $MODEL (0,4 GB beim Standardmodell)"
 OLLAMA_BIN="$(command -v ollama || true)"
 [ -z "$OLLAMA_BIN" ] && [ -n "$OLLAMA_APP" ] && OLLAMA_BIN="$OLLAMA_APP/Contents/Resources/ollama"
 if [ -x "${OLLAMA_BIN:-}" ]; then
@@ -89,6 +89,7 @@ if [ ! -f "$SUPPORT/config.json" ]; then
   cat > "$SUPPORT/config.json" <<JSON
 {
   "model": "$MODEL",
+  "settingsVersion": 2,
   "speechRate": 0,
   "silenceSeconds": 1.6,
   "voiceName": "",

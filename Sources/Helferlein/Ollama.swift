@@ -15,8 +15,7 @@ struct AgentReply: Decodable, Sendable {
                 case .create_presentation: return profile.has(.powerpoint)
                 case .create_spreadsheet: return profile.has(.excel)
                 case .open_website, .web_search: return profile.has(.internet)
-                case .open_app: return !profile.tools.isEmpty
-                case .none, .open_file, .close: return true
+                case .none, .open_app, .open_file, .close: return true
                 }
             }
         }
@@ -67,7 +66,7 @@ struct AgentReply: Decodable, Sendable {
         }
     }
 
-    static func schema(allowed: [Action], apps: [Tool]) -> [String: Any] { [
+    static func schema(allowed: [Action]) -> [String: Any] { [
         "type": "object",
         "properties": [
             "reply": ["type": "string"],
@@ -86,7 +85,8 @@ struct AgentReply: Decodable, Sendable {
             ]],
             "query": ["type": "string"],
             "url": ["type": "string"],
-            "app": ["type": "string", "enum": apps.map(\.rawValue)],
+            // Freier Name: jedes Programm auf dem Rechner („Spotify“, „Rechner“, „Word“)
+            "app": ["type": "string"],
             "columns": ["type": "array", "items": ["type": "string"]],
             "rows": ["type": "array", "items": ["type": "array", "items": ["type": "string"]]],
         ],
@@ -175,14 +175,24 @@ struct OllamaClient: Sendable {
         _ = try? await URLSession.shared.data(for: req)
     }
 
-    /// Empfohlene Modelle für 16 GB RAM (Name, Beschreibung).
+    /// Standard: das leichteste Modell, das zuverlässig strukturiert (JSON) antwortet. Programme öffnen braucht
+    /// meist gar keine KI (Schnellweg), das Modell entscheidet nur, wenn der Satz unklar ist.
+    static let defaultModel = "qwen2.5:0.5b"
+
+    /// Modelle zum Nachladen, vom leichtesten zum klügsten.
     static let recommendedModels: [ModelInfo] = [
-        ModelInfo(name: "qwen2.5:7b", info: "Empfohlen · gutes Deutsch · 4,7 GB"),
-        ModelInfo(name: "qwen2.5:3b", info: "Schneller, etwas einfacher · 1,9 GB"),
-        ModelInfo(name: "llama3.1:8b", info: "Allrounder · 4,9 GB"),
-        ModelInfo(name: "gemma2:9b", info: "Sehr gutes Deutsch, langsamer · 5,4 GB"),
-        ModelInfo(name: "mistral:7b", info: "Schnell · 4,1 GB"),
+        ModelInfo(name: "qwen2.5:0.5b", info: "Standard · am schnellsten · 0,4 GB"),
+        ModelInfo(name: "qwen2.5:1.5b", info: "Schnell, bessere Briefe · 1,0 GB"),
+        ModelInfo(name: "qwen2.5:3b", info: "Ausgewogen · 1,9 GB"),
+        ModelInfo(name: "qwen2.5:7b", info: "Beste Texte, langsamer · 4,7 GB · 16 GB RAM"),
+        ModelInfo(name: "gemma2:9b", info: "Sehr gutes Deutsch, langsam · 5,4 GB"),
     ]
+
+    /// Ungefähre Downloadgröße fürs Setup.
+    static func approxSize(_ model: String) -> String {
+        recommendedModels.first { $0.name == model }?.info.components(separatedBy: " · ")
+            .first { $0.hasSuffix("GB") } ?? "einige GB"
+    }
 
     /// Lädt das Modell und meldet den Fortschritt (0…1, Statustext).
     func pull(progress: @escaping @Sendable (Double, String) -> Void) async throws {
@@ -244,20 +254,23 @@ struct OllamaClient: Sendable {
     /// Lädt das Modell in den Speicher, damit die erste Antwort schnell kommt.
     func warmUp() async {
         guard await ensureRunning() else { return }
-        _ = try? await post("api/generate", ["model": settings.model, "keep_alive": "30m"], timeout: 120)
+        _ = try? await post("api/generate", ["model": settings.model, "keep_alive": Self.keepAlive], timeout: 120)
     }
 
-    func chat(system: String, history: [Message], allowed: [AgentReply.Action], apps: [Tool]) async throws -> AgentReply {
+    /// Modell bleibt so lange im Speicher – die nächste Antwort kommt ohne Ladezeit.
+    static let keepAlive = "2h"
+
+    func chat(system: String, history: [Message], allowed: [AgentReply.Action]) async throws -> AgentReply {
         guard await ensureRunning() else { throw Failure.notRunning }
         let messages = [["role": "system", "content": system]]
-            + history.suffix(20).map { ["role": $0.role, "content": $0.content] }
+            + history.suffix(12).map { ["role": $0.role, "content": $0.content] }
         let body: [String: Any] = [
             "model": settings.model,
             "messages": messages,
             "stream": false,
-            "format": AgentReply.schema(allowed: allowed, apps: apps.isEmpty ? [.word] : apps),
-            "keep_alive": "30m",
-            "options": ["temperature": min(max(settings.temperature, 0), 1.2), "num_ctx": 8192],
+            "format": AgentReply.schema(allowed: allowed),
+            "keep_alive": Self.keepAlive,
+            "options": ["temperature": min(max(settings.temperature, 0), 1.2), "num_ctx": 4096],
         ]
         let data = try await post("api/chat", body, timeout: 300)
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],

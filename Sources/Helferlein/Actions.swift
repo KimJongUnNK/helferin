@@ -116,6 +116,34 @@ struct Actions: Sendable {
         return OpenResult(label: tool.label)
     }
 
+    /// Ein gefundenes Programm: Anzeigename + Ort.
+    struct FoundApp: Sendable { let label: String; let url: URL }
+
+    /// Irgendein Programm auf dem Mac finden: erst die eingeschalteten ArtCraft-Programme
+    /// („Word“ = WordCraft), dann alle anderen Apps („Spotify“, „Rechner“, „Photoshop 2025“).
+    /// Abgewählte ArtCraft-Programme werden nie geöffnet.
+    func findApp(_ spoken: String, profile: Profile?, minScore: Int = AppMatcher.minScore) -> FoundApp? {
+        let key = AppMatcher.normalize(spoken)
+        guard !key.isEmpty else { return nil }
+        var blocked = Set<String>()
+        for tool in Tool.allCases {
+            let names = [tool.rawValue, tool.label] + tool.appNames
+            let enabled = profile?.has(tool) ?? true
+            if enabled, names.contains(where: { AppMatcher.normalize($0) == key }), let url = appURL(for: tool) {
+                return FoundApp(label: tool.label, url: url)
+            }
+            if !enabled, let url = appURL(for: tool) { blocked.insert(url.path) }
+        }
+        guard let hit = AppCatalog.shared.find(spoken, excluding: blocked, minScore: minScore) else { return nil }
+        return FoundApp(label: hit.name, url: hit.url)
+    }
+
+    /// Startet ein Programm (holt es nach vorne, wenn es schon läuft).
+    func launch(_ app: FoundApp) -> OpenResult {
+        let ok = Self.run("/usr/bin/open", ["-a", app.url.path]) == 0
+        return OpenResult(label: app.label, hint: ok ? nil : "\(app.label) ließ sich nicht starten.")
+    }
+
     // MARK: Dateien öffnen
 
     /// Öffnet die Datei im passenden ArtCraft-Programm.
@@ -266,14 +294,16 @@ struct Actions: Sendable {
 
 /// Findet installierte Apps und prüft, welche Dateiformate sie bei macOS anmelden.
 enum AppLocator {
-    static var searchDirs: [URL] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        return [URL(fileURLWithPath: "/Applications"), home.appendingPathComponent("Applications")]
+    static var searchDirs: [URL] { AppCatalog.searchDirs }
+
+    /// Erster Treffer für einen der Namen: erst exakt, dann „enthält“ (Groß-/Kleinschreibung egal).
+    static func find(_ names: [String]) -> URL? {
+        if let hit = find(names, in: allApps()) { return hit }
+        // Gerade installiert (z. B. WordCraft)? Einmal frisch einlesen.
+        return find(names, in: AppCatalog.shared.reload().map(\.url))
     }
 
-    /// Erster Treffer für einen der Namen: erst exakt, dann „enthält“ (Groß-/Kleinschreibung egal), bis 2 Ordner tief.
-    static func find(_ names: [String]) -> URL? {
-        let apps = allApps()
+    private static func find(_ names: [String], in apps: [URL]) -> URL? {
         let key = { (u: URL) in u.deletingPathExtension().lastPathComponent.lowercased().replacingOccurrences(of: " ", with: "") }
         for name in names {
             let n = name.lowercased().replacingOccurrences(of: " ", with: "")
@@ -286,20 +316,9 @@ enum AppLocator {
         return nil
     }
 
+    /// Alle Apps aus dem gemeinsamen Katalog (im Speicher, alle 5 Minuten frisch) – kein Ordner-Scan pro Suche.
     static func allApps() -> [URL] {
-        var result: [URL] = []
-        for dir in searchDirs {
-            guard let items = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { continue }
-            for item in items {
-                if item.pathExtension == "app" {
-                    result.append(item)
-                } else if (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true,
-                          let sub = try? FileManager.default.contentsOfDirectory(at: item, includingPropertiesForKeys: nil) {
-                    result.append(contentsOf: sub.filter { $0.pathExtension == "app" })
-                }
-            }
-        }
-        return result
+        AppCatalog.shared.all().map(\.url)
     }
 
     /// Hat die App dieses Format in ihrer Info.plist angemeldet?

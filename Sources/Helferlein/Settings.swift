@@ -5,7 +5,7 @@ import Foundation
 /// Fehlende Werte fallen auf die Standardwerte zurück – die Datei ist optional.
 struct Settings: Codable, Sendable, Equatable {
     // MARK: KI
-    var model = "qwen2.5:7b"
+    var model = OllamaClient.defaultModel
     var ollamaHost = "http://127.0.0.1:11434"
     /// 0 = sehr genau … 1 = sehr kreativ
     var temperature: Double = 0.4
@@ -51,6 +51,13 @@ struct Settings: Codable, Sendable, Equatable {
     var documentFontSize: Double = 12
     /// Erstellte Dateien gleich im Programm öffnen.
     var openCreatedFiles = true
+
+    // MARK: Version der Einstellungen (für einmalige Umstellungen)
+    /// 2 = ab v1.2: leichtestes Modell als Standard.
+    var settingsVersion = Settings.currentVersion
+    static let currentVersion = 2
+    /// Bis v1.1 war das der Standard – wer ihn nie geändert hat, bekommt das schnelle Modell.
+    static let legacyDefaultModel = "qwen2.5:7b"
 
     enum AnswerLength: String, Codable, CaseIterable, Sendable {
         case short, normal, long
@@ -178,6 +185,12 @@ struct Settings: Codable, Sendable, Equatable {
         documentFont = v(.documentFont, d.documentFont)
         documentFontSize = v(.documentFontSize, d.documentFontSize)
         openCreatedFiles = v(.openCreatedFiles, d.openCreatedFiles)
+        settingsVersion = v(.settingsVersion, 1)
+        if settingsVersion < 2 {
+            // Einmalig: alter Standard (7b) → leichtestes Modell. Programme öffnen wird damit sofort.
+            if model == Self.legacyDefaultModel { model = d.model }
+            settingsVersion = Self.currentVersion
+        }
 
         // Ältere config.json (wordApp, deckApp …) weiter verstehen
         if let legacy = try? decoder.container(keyedBy: LegacyKeys.self) {

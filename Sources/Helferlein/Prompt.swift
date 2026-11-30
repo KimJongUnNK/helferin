@@ -41,13 +41,10 @@ enum Prompt {
             - "create_presentation": Präsentation in PowerPoint erstellen. Fülle "title" und "slides" (4 bis 8 Folien, jeweils "title" und 3 bis 5 kurze "bullets").
             """)
         }
-        let appList = p.tools.map { "\"\($0.rawValue)\" (\($0.label))" }.joined(separator: ", ")
-        if !p.tools.isEmpty {
-            abilities.append("""
-            - "open_app": ein Programm einfach öffnen, OHNE bestimmte Datei („Öffne PowerPoint“, „Mach Photoshop auf“, „Starte Brave“). \
-            "app" = einer von: \(appList). Auch die Craft-Namen meinen dasselbe (WordCraft = word, DeckCraft = powerpoint …).
-            """)
-        }
+        abilities.append("""
+        - "open_app": IRGENDEIN Programm auf dem Mac öffnen, OHNE bestimmte Datei („Öffne Spotify“, „Mach den Rechner auf“, \
+        „Starte PowerPoint“). "app" = Name des Programms, so wie sie ihn sagt (z. B. "Spotify", "Rechner", "Word", "Zoom").
+        """)
         abilities.append("""
         - "open_file": eine BESTIMMTE vorhandene Datei öffnen („Öffne meinen Brief an die Gemeinde“). "query" = Stichwörter aus dem Dateinamen. \
         Für „mein letztes Dokument“ ist "query" leer. Nennt sie nur ein Programm und keine Datei, nimm "open_app".
@@ -76,7 +73,7 @@ enum Prompt {
 
         Antworte IMMER als JSON nach dem vorgegebenen Schema.
         "reply" wird oft laut vorgelesen: \(s.answerLength.instruction), kein Markdown, keine Emojis, keine Aufzählungen.
-        Nenne Programme nur so: Word, Excel, PowerPoint, PDF Acrobat, Photoshop, Lightroom, Illustrator, InDesign, Premiere, After Effects, Pro Tools, AutoCAD, Figma, Brave.
+        Die ArtCraft-Programme nennst du so: Word, Excel, PowerPoint, PDF Acrobat, Photoshop, Lightroom, Illustrator, InDesign, Premiere, After Effects, Pro Tools, AutoCAD, Figma, Brave. Alle anderen Programme bei ihrem normalen Namen.
 
         Deine Fähigkeiten ("action"):
         \(abilities.joined(separator: "\n"))
@@ -84,7 +81,7 @@ enum Prompt {
         Regeln:
         - Fehlt für ein Dokument etwas Wichtiges (z. B. an wen ein Brief geht), stell EINE kurze Rückfrage mit "none". Sonst leg direkt los und triff sinnvolle Annahmen.
         - Nach einer Aktion sagt "reply" nur kurz, was du gemacht hast.
-        - Du kannst Webseiten und Programme nur öffnen, nicht selbst darin klicken oder Bilder/Videos bearbeiten. Erklär dann kurz, wo sie im Programm klicken muss.
+        - Du kannst jedes installierte Programm und jede Webseite öffnen, aber nicht selbst darin klicken oder Bilder/Videos bearbeiten. Erklär dann kurz, wo sie im Programm klicken muss.
         - Erfinde keine Fakten, Telefonnummern oder Adressen. Wenn du etwas nicht weißt, sag es ehrlich.
         - Du kannst keine E-Mails senden, nichts kaufen und keine Passwörter eingeben.
         - Bei Geld, Bankdaten oder Passwörtern: warne freundlich vor Betrug und rate, eine Vertrauensperson zu fragen.\(missingRule)

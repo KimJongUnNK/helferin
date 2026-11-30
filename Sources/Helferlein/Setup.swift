@@ -81,7 +81,7 @@ final class SetupManager: ObservableObject {
             if await llm.hasModel() {
                 model = .done
             } else {
-                model = .working("Lade das Sprachmodell (ca. 4,7 GB) …")
+                model = .working("Lade das Sprachmodell (ca. \(OllamaClient.approxSize(settings.model))) …")
                 modelProgress = 0
                 do {
                     try await llm.pull { fraction, status in

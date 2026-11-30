@@ -429,7 +429,7 @@ private struct AIPane: View {
                         Text("\(assistant.settings.model) (nicht geladen)").tag(assistant.settings.model)
                     }
                 }
-                hint("Alles läuft lokal über Ollama. Größere Modelle sind klüger, aber langsamer. Für 16 GB RAM ist qwen2.5:7b der beste Kompromiss.")
+                hint("Alles läuft lokal über Ollama. Standard ist qwen2.5:0.5b, das leichteste und schnellste Modell. Programme öffnen geht meist ganz ohne KI. Für schönere Briefe und Präsentationen ein größeres Modell laden.")
             }
             Section("Weitere Modelle laden") {
                 ForEach(OllamaClient.recommendedModels) { m in

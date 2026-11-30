@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plattformunabhängiger Kern: Programm-Suche, Schnellweg, KI (Ollama), Einstellungen. Läuft auch unter Linux für die Tests. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>Helferlein.Core</RootNamespace>
+  </PropertyGroup>
+</Project>
