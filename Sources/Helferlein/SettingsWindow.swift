@@ -166,7 +166,6 @@ private struct ProfilePane: View {
 private struct ProgramsPane: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var setup: SetupManager
-    @State private var wordcraftGerman = false
 
     var body: some View {
         Form {
@@ -184,19 +183,6 @@ private struct ProgramsPane: View {
                 TextField("Browser (App-Name)", text: setting(assistant, \.browser))
                 hint("Standard ist „Brave Browser“. Fehlt der Browser, nimmt Helferlein den Standardbrowser.")
             }
-            Section("Word auf Deutsch") {
-                LabeledContent("Status") {
-                    Text(wordcraftGerman ? "Installiert ✓" : "Nicht installiert")
-                        .foregroundStyle(wordcraftGerman ? Color.green : Color.secondary)
-                }
-                hint("WordCraft prüft von sich aus kein Deutsch. Das Deutsch-Paket bringt deutsche Rechtschreibprüfung (mit Komposita und Vorschlägen), deutsche Wörterbücher und eine deutsche Oberfläche. Nach einem WordCraft-Update erneut ausführen.")
-                HStack {
-                    Button(wordcraftGerman ? "Erneut ausführen" : "Installieren") { WordCraftGerman.runInstaller() }
-                    if wordcraftGerman {
-                        Button("Original wiederherstellen") { WordCraftGerman.runInstaller(restore: true) }
-                    }
-                }
-            }
             Section {
                 HStack {
                     Button("ArtCraft-Programme laden") { NSWorkspace.shared.open(SetupManager.artCraftLauncher) }
@@ -205,7 +191,6 @@ private struct ProgramsPane: View {
                 }
             }
         }
-        .onAppear { wordcraftGerman = WordCraftGerman.isInstalled }
     }
 }
 
@@ -777,37 +762,5 @@ enum Permissions {
     private static func openURL(_ s: String) {
         if let url = URL(string: s), NSWorkspace.shared.open(url) { return }
         NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app"))
-    }
-}
-
-/// Das Deutsch-Paket für WordCraft (extras/wordcraft-deutsch), in der App mitgeliefert.
-@MainActor
-enum WordCraftGerman {
-    static var isInstalled: Bool {
-        guard let app = AppLocator.find(Tool.word.appNames) else { return false }
-        return FileManager.default.fileExists(atPath: app.appendingPathComponent("Contents/Resources/helferlein-deutsch.txt").path)
-    }
-
-    /// Kopiert Skript + Patch nach Application Support und startet es im Terminal (zeigt Fortschritt, fragt ggf. nach dem Passwort).
-    static func runInstaller(restore: Bool = false) {
-        let fm = FileManager.default
-        let target = Settings.supportDir.appendingPathComponent("wordcraft-deutsch", isDirectory: true)
-        try? fm.createDirectory(at: target, withIntermediateDirectories: true)
-        guard let source = Bundle.main.resourceURL?.appendingPathComponent("wordcraft-deutsch"),
-              fm.fileExists(atPath: source.appendingPathComponent("install.sh").path) else {
-            NSWorkspace.shared.open(URL(string: "https://github.com/KimJongUnNK/helferin/tree/main/extras/wordcraft-deutsch")!)
-            return
-        }
-        for name in ["install.sh", "wordcraft-deutsch.patch", "BASE_COMMIT"] {
-            let dest = target.appendingPathComponent(name)
-            try? fm.removeItem(at: dest)
-            try? fm.copyItem(at: source.appendingPathComponent(name), to: dest)
-        }
-        let command = target.appendingPathComponent(restore ? "WordCraft Original.command" : "WordCraft auf Deutsch.command")
-        let args = restore ? " --restore" : ""
-        let script = "#!/bin/bash\ncd \"$(dirname \"$0\")\" && /bin/bash ./install.sh\(args)\necho\nread -n 1 -s -r -p \"Fertig – beliebige Taste schließt das Fenster.\"\n"
-        try? script.write(to: command, atomically: true, encoding: .utf8)
-        Actions.run("/bin/chmod", ["+x", command.path, target.appendingPathComponent("install.sh").path])
-        NSWorkspace.shared.open(command)
     }
 }

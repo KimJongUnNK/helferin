@@ -1,6 +1,6 @@
 name: Build
 
-# Baut die Mac-App (DMG), die Windows-App (ZIP) und WordCraft mit Deutsch.
+# Baut die Mac-App (DMG) und die Windows-App (ZIP).
 # Jeder Push auf main aktualisiert das Release v<packaging/VERSION> mit allen Downloads.
 on:
   push:
@@ -200,87 +200,3 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --target "$GITHUB_SHA" --title "Helferlein $TAG" --notes-file packaging/release-notes.md
           gh release upload "$TAG" Helferlein-Windows-x64.zip --clobber
-
-  wordcraft-deutsch:
-    name: WordCraft mit Deutsch
-    runs-on: macos-15
-    timeout-minutes: 90
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: WordCraft-Quellcode holen (der Stand, für den der Patch gemacht ist)
-        run: |
-          BASE=$(cat extras/wordcraft-deutsch/BASE_COMMIT)
-          git init -q wc && cd wc
-          git remote add origin https://github.com/storytold/wordcraft
-          git fetch -q --depth 1 origin "$BASE" && git checkout -q FETCH_HEAD
-          VER=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          echo "WordCraft $VER ($BASE)"
-          echo "WC_VERSION=$VER-${BASE:0:7}" >> "$GITHUB_ENV"
-
-      - name: Deutsch-Patch anwenden
-        run: |
-          cd wc
-          git apply --check -v ../extras/wordcraft-deutsch/wordcraft-deutsch.patch 2>&1 | tee ../patch.log
-          git apply ../extras/wordcraft-deutsch/wordcraft-deutsch.patch
-          git status --short
-
-      - name: Rust aktualisieren
-        run: rustup update stable && rustup default stable && rustc --version
-
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            wc/target
-          key: wordcraft-${{ env.WC_VERSION }}-${{ hashFiles('extras/wordcraft-deutsch/wordcraft-deutsch.patch') }}
-          restore-keys: wordcraft-
-
-      - name: Tests der Rechtschreibprüfung (inkl. Deutsch)
-        run: cd wc && cargo test -q -p wordcraft-proof 2>&1 | tee ../test.log
-
-      - name: Mit echtem österreichischem Wörterbuch prüfen
-        run: |
-          mkdir -p dicts
-          for f in de_AT_frami.aff de_AT_frami.dic; do
-            curl -fsSL -o "dicts/$f" "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/de/$f"
-          done
-          cd wc && WORDCRAFT_DICTIONARIES="$PWD/../dicts" cargo test -q -p wordcraft-proof de::tests::real_dictionary_when_installed -- --nocapture
-
-      - name: WordCraft bauen
-        run: cd wc && cargo build --release -p wordcraft 2>&1 | tee ../cargo.log
-
-      - name: Paket schnüren
-        run: |
-          mkdir -p pkg
-          cp wc/target/release/wordcraft pkg/WordCraft
-          echo "$WC_VERSION" > pkg/VERSION
-          cp wc/LICENSE-MIT wc/LICENSE-APACHE pkg/
-          (cd pkg && zip -q -r ../WordCraft-Deutsch-macos-arm64.zip .)
-          ls -la WordCraft-Deutsch-macos-arm64.zip
-
-      - name: Fehler als Annotation melden
-        if: failure()
-        run: |
-          for f in patch.log test.log cargo.log; do
-            [ -f "$f" ] || continue
-            grep -E "error|Error|FAILED|panicked|does not apply|conflict" "$f" | head -15 | sed "s/^/::error title=$f::/" || true
-            tail -n 8 "$f" | sed "s/^/::error title=$f (Ende)::/"
-          done
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: WordCraft-Deutsch
-          path: WordCraft-Deutsch-macos-arm64.zip
-
-      - name: Release
-        if: github.ref == 'refs/heads/main'
-        run: |
-          TAG="v$(cat packaging/VERSION)"
-          for i in 1 2 3 4 5 6; do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 30; done
-          gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Helferlein $TAG" --notes-file packaging/release-notes.md
-          gh release upload "$TAG" WordCraft-Deutsch-macos-arm64.zip --clobber

@@ -132,6 +132,3 @@ echo
 echo "✅ Fertig. Helferlein startet jetzt und ab sofort bei jedem Login in diesem Account."
 echo "   Beim ersten Start: Vorname, wofür, Programme und Sprechstil einrichten."
 echo "   Beim ersten Start fragt macOS nach Mikrofon und Spracherkennung → beides erlauben."
-echo
-echo "   Word (WordCraft) auf Deutsch mit Rechtschreibprüfung:"
-echo "   ./extras/wordcraft-deutsch/install.sh   (oder in Helferlein: Zahnrad › Word auf Deutsch)"
