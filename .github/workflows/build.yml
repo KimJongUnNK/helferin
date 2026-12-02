@@ -116,6 +116,10 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --target "$GITHUB_SHA" --title "Helferlein $TAG" --notes-file packaging/release-notes.md
           gh release upload "$TAG" Helferlein.dmg --clobber
+          # Das frühere WordCraft-Deutsch-Paket gehört nicht mehr dazu: aus allen Releases entfernen
+          for t in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+            gh release delete-asset "$t" WordCraft-Deutsch-macos-arm64.zip -y 2>/dev/null && echo "WordCraft-Download aus $t entfernt" || true
+          done
 
   windows:
     name: Helferlein für Windows
