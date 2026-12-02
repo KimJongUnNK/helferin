@@ -11,7 +11,6 @@
 |---|---|
 | **Helferlein.dmg** | Mac. Öffnen, Helferlein auf „Programme“ ziehen, starten. Apple-Chip (M1 oder neuer), macOS 13+, 8 GB RAM. |
 | **Helferlein-Windows-x64.zip** | Windows 10/11 (64 Bit). Entpacken, Ordner an seinen Platz legen, `Helferlein.exe` starten. |
-| **WordCraft-Deutsch-macos-arm64.zip** | WordCraft mit deutscher Rechtschreibprüfung. Wird über Helferlein › Zahnrad › „Word auf Deutsch“ automatisch installiert. |
 
 Mac beim ersten Öffnen: Systemeinstellungen › Datenschutz & Sicherheit › „Dennoch öffnen“ (die App ist nicht bei Apple registriert).
 Windows beim ersten Öffnen: „Weitere Informationen“ › „Trotzdem ausführen“ (nicht bei Microsoft registriert).

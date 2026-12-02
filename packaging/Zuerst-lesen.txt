@@ -25,12 +25,8 @@ Tipps
 • Enter = leise stellen und tippen. „Sprechen“ = wieder reden.
 • Zahnrad (oder Rechtsklick aufs Menüleisten-Symbol) = Einstellungen:
   Profil & Stil, Programme, Stimme, Mikrofon, KI-Modell, Dokumente, Rechte,
-  „Alles neu starten“, Word auf Deutsch.
+  „Alles neu starten“.
 • Schönere Stimme: Systemeinstellungen › Bedienungshilfen › Gesprochene Inhalte ›
   Systemstimme › Stimmen verwalten › Deutsch › „Anna (Premium)“.
-
-Word (WordCraft) auf Deutsch mit Rechtschreibprüfung:
-   Zahnrad › „Word auf Deutsch“ › Installieren
-   (oder im Terminal: ~/helferlein/extras/wordcraft-deutsch/install.sh)
 
 Hilfe & Quellcode: https://github.com/KimJongUnNK/helferin

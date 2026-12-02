@@ -92,24 +92,9 @@ Helferlein nennt die kostenlosen Open-Source-Apps von [ArtCraft](https://github.
 
 Am einfachsten installierst du alles über den [ArtCraft Launcher](https://github.com/storytold/craft-launcher). Manche Apps (z. B. DeckCraft bei .pptx) nehmen Dateien nur über ihren eigenen „Öffnen“-Dialog an. Dann öffnet Helferlein die Datei darüber. Dafür braucht er einmalig die Erlaubnis **Bedienungshilfen** (Zahnrad › „Dateien automatisch öffnen“).
 
-## Word auf Deutsch (WordCraft mit deutscher Rechtschreibprüfung)
+## Rechtschreibung
 
-WordCraft prüft von sich aus Englisch, Polnisch, Portugiesisch, Italienisch, Kroatisch, Türkisch, Russisch und Tschechisch, aber kein Deutsch. Deutscher Text ohne Sprachangabe wird deshalb als **US-Englisch** rot markiert. Das **Deutsch-Paket** behebt das:
-
-- Es fügt Deutsch als echte Prüfsprache ein, mit Komposita („Haustürschlüssel“) und Vorschlägen („Gebutstag“ → „Geburtstag“).
-- Es lädt die deutschen Wörterbücher (Österreich, Deutschland, Schweiz; igerman98) nach `~/Library/Spelling`.
-- WordCraft startet danach auf Deutsch, und neue Dokumente sind Deutsch.
-
-**Installieren:** In Helferlein **Zahnrad › „Word auf Deutsch“ › Installieren**, oder im Terminal:
-
-```bash
-~/helferlein/extras/wordcraft-deutsch/install.sh            # installieren / nach WordCraft-Update erneut
-~/helferlein/extras/wordcraft-deutsch/install.sh --restore  # Original zurück
-```
-
-Das Skript nimmt die fertig gebaute Version aus den Releases. Ist keine erreichbar, baut es WordCraft selbst aus dem Quellcode (Rust wird dann nur für deinen Benutzer installiert). Den Patch selbst findest du unter [`extras/wordcraft-deutsch/wordcraft-deutsch.patch`](extras/wordcraft-deutsch/wordcraft-deutsch.patch).
-
-Zusätzlich kann Helferlein jedes Word-Dokument mit der deutschen Rechtschreibprüfung von macOS korrigieren. Sag einfach *„Korrigier meinen Brief“*. Er speichert dann eine korrigierte Kopie und zeigt dir jede Änderung.
+Helferlein korrigiert jedes Word-Dokument mit der deutschen Rechtschreibprüfung von macOS. Sag einfach *„Korrigier meinen Brief“*. Er speichert dann eine korrigierte Kopie und zeigt dir jede Änderung.
 
 ## ⌘ zweimal drücken
 
@@ -122,7 +107,7 @@ Das Zahnrad im Fenster (oder ein Rechtsklick aufs Menüleisten-Symbol) öffnet d
 | Bereich | Was du einstellen kannst |
 |---|---|
 | **Profil & Stil** | Vorname, wofür du Helferlein brauchst, Sprechstil (Casual, Ruhig & genau, Witzig, Ehrenlos) mit Probehören, Einrichtung neu durchgehen |
-| **Programme** | Jedes ArtCraft-Programm ein/aus, gefundene App mit Pfad, eigene App wählen, „Testen“; Suchmaschine (Brave, DuckDuckGo, Startpage, Ecosia, Google) und Browser; **Word auf Deutsch** installieren/wiederherstellen |
+| **Programme** | Jedes ArtCraft-Programm ein/aus, gefundene App mit Pfad, eigene App wählen, „Testen“; Suchmaschine (Brave, DuckDuckGo, Startpage, Ecosia, Google) und Browser |
 | **Stimme** | Stimme wählen (alle deutschen Stimmen mit Qualität), Probehören, Tempo (vom Stil oder eigenes), Tonhöhe, Lautstärke |
 | **Zuhören & Mikrofon** | Mikrofon wählen und mit Pegel testen, ⌘⌘ an/aus, Pause bis Satzende, Sekunden bis zur Nachfrage, wie oft nachfragen, beim Login begrüßen, mit Sprechen oder Tippen starten |
 | **KI-Modell** | Aktives Modell (Standard: qwen2.5:0.5b, das schnellste), größere Modelle mit Fortschritt laden (qwen2.5 1.5b/3b/7b, gemma2), Kreativität, Antwortlänge, Modelle löschen, Ollama-Adresse |
@@ -155,7 +140,7 @@ Sources/Helferlein/
   Setup.swift / SetupView.swift             Vorbereitung: Ollama, Modell (mit Fortschritt), Programme
   Profile.swift / OnboardingView.swift      Profil, ArtCraft-Programme, 4 Stile, Einrichtung
   ChatView.swift / Orb.swift                Chat, Startkarten, animierte Status-Kugel
-  SettingsWindow.swift / LoginItem.swift    Einstellungen, Autostart, Neustart, Word auf Deutsch
+  SettingsWindow.swift / LoginItem.swift    Einstellungen, Autostart, Neustart
   Assistant.swift                           Gesprächsablauf, Nachfragen bei Stille, Aktionen
   Speech.swift / AudioDevices.swift         Stimme, Zuhören, Mikrofon-Wahl und -Pegel
   Ollama.swift / Prompt.swift               lokales Modell mit erzwungener JSON-Antwort
@@ -169,8 +154,7 @@ windows/Helferlein/                         Windows-App: Tray, Chat, Stimme, Str
                                             Programm-Index (Startmenü, Store, Registry), --selftest
 Tests/Fixtures/                             gemeinsame Testfälle Mac + Windows
 helper/craftdocs.py                         .docx / .pdf / .pptx / .xlsx erzeugen (mit Tests)
-extras/wordcraft-deutsch/                   Deutsch-Patch + Installer für WordCraft
-.github/workflows/build.yml                 baut DMG, Windows-ZIP (+ Selbsttest auf echtem Windows), WordCraft-Deutsch
+.github/workflows/build.yml                 baut DMG und Windows-ZIP (+ Selbsttest auf echtem Windows)
 ```
 
 ## Windows aus dem Quellcode
