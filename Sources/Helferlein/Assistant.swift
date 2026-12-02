@@ -57,6 +57,8 @@ final class Assistant: ObservableObject {
     /// Beim Login (nachdem die Vorbereitung fertig ist): begrüßen – oder beim ersten Mal die Einrichtung starten.
     func start() {
         Task { await llm.warmUp() }
+        // Programme schon mal einlesen, damit „Öffne Spotify“ sofort geht
+        Task.detached(priority: .utility) { AppCatalog.shared.reload() }
         if profile == nil {
             mode = .text
             speech.speak("Hallo! Ich bin Helferlein. Lass uns kurz einrichten, das dauert nur eine Minute.") {}
@@ -322,10 +324,11 @@ final class Assistant: ObservableObject {
         phase = .thinking
         let allowed = AgentReply.Action.allowed(for: p)
         let system = Prompt.system(settings, profile: p)
-        let apps = p.tools
         Task {
+            // Schnellweg: „Öffne Spotify“ braucht keine KI – sofort öffnen, ohne auf das Modell zu warten
+            if await quickOpen(text, profile: p) { return }
             do {
-                let reply = try await llm.chat(system: system, history: history, allowed: allowed, apps: apps)
+                let reply = try await llm.chat(system: system, history: history, allowed: allowed)
                 await handle(reply, allowed: allowed)
             } catch {
                 phase = .idle
@@ -333,6 +336,40 @@ final class Assistant: ObservableObject {
                 say("Entschuldige, da hat gerade etwas nicht geklappt. Probier es bitte nochmal oder starte mich in den Einstellungen neu.")
             }
         }
+    }
+
+    /// Eindeutige Öffnen-Befehle direkt erledigen. true = erledigt, die KI wird nicht gefragt.
+    private func quickOpen(_ text: String, profile p: Profile) async -> Bool {
+        guard let intent = QuickIntent.parse(text) else { return false }
+        let actions = self.actions
+        let spoken: String
+        let note: ChatMessage
+        switch intent {
+        case let .website(address):
+            guard p.has(.internet) else { return false }
+            let opened = (try? await Task.detached(operation: { try actions.openWebsite(address) }).value) != nil
+            guard opened else { return false }
+            spoken = p.style.opened(address)
+            note = ChatMessage(role: .info, text: "\(address) geöffnet.", symbol: "globe")
+        case let .app(name):
+            // Im Schnellweg nur sichere Treffer – bei Unsicherheit entscheidet die KI
+            guard let app = await Task.detached(operation: { actions.findApp(name, profile: p, minScore: 70) }).value
+            else { return false }
+            let result = await Task.detached { actions.launch(app) }.value
+            if let hint = result.hint {
+                spoken = hint
+                note = ChatMessage(role: .info, text: hint, symbol: "exclamationmark.triangle")
+            } else {
+                spoken = p.style.opened(app.label)
+                note = ChatMessage(role: .info, text: "\(app.label) geöffnet.", symbol: "app.badge.checkmark")
+            }
+        }
+        phase = .idle
+        add(.assistant, spoken)
+        messages.append(note)
+        history.append(.init(role: "assistant", content: spoken + " [\(note.text)]"))
+        say(spoken)
+        return true
     }
 
     private func handle(_ reply: AgentReply, allowed: [AgentReply.Action]) async {
@@ -412,15 +449,22 @@ final class Assistant: ObservableObject {
                 }
 
             case .open_app:
-                guard let tool = reply.appTool, profileHas(tool) else {
+                let name = reply.app?.nonEmpty ?? ""
+                let profile = self.profile
+                guard !name.isEmpty else {
                     spoken = "Welches Programm soll ich öffnen?"
                     break
                 }
-                let result = await Task.detached { actions.launch(tool) }.value
+                guard let app = await Task.detached(operation: { actions.findApp(name, profile: profile) }).value else {
+                    spoken = "Ich finde kein Programm namens „\(name)“ auf diesem Mac. Wie heißt es genau?"
+                    break
+                }
+                let result = await Task.detached { actions.launch(app) }.value
                 if let hint = result.hint {
                     spoken = hint
                 } else {
-                    note = ChatMessage(role: .info, text: "\(tool.label) geöffnet.", symbol: tool.symbol)
+                    note = ChatMessage(role: .info, text: "\(app.label) geöffnet.",
+                                       symbol: reply.appTool?.symbol ?? "app.badge.checkmark")
                 }
 
             case .open_file:
@@ -432,6 +476,11 @@ final class Assistant: ObservableObject {
                     // Keine Datei gefunden, aber ein Programm gemeint („Öffne mir DeckCraft“) → Programm starten
                     let result = await Task.detached { actions.launch(tool) }.value
                     spoken = result.hint ?? "Ich habe \(tool.label) für dich geöffnet."
+                } else if let name = reply.app?.nonEmpty ?? query.nonEmpty,
+                          let app = await Task.detached(operation: { [p = self.profile] in actions.findApp(name, profile: p, minScore: 75) }).value {
+                    // Keine Datei, aber ein installiertes Programm mit dem Namen („Öffne Spotify“)
+                    let result = await Task.detached { actions.launch(app) }.value
+                    spoken = result.hint ?? "Ich habe \(app.label) für dich geöffnet."
                 } else {
                     spoken = query.isEmpty
                         ? "Ich habe noch kein Dokument von mir gefunden."

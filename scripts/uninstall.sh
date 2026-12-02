@@ -9,4 +9,4 @@ pkill -x Helferlein 2>/dev/null
 rm -rf "$HOME/Applications/Helferlein.app" "$HOME/Library/Application Support/Helferlein"
 
 echo "✅ Helferlein entfernt. Dokumente in ~/Documents/Helferlein bleiben."
-echo "   Ollama und das Modell löschen (optional): ollama rm qwen2.5:7b, dann Ollama.app in den Papierkorb."
+echo "   Ollama und das Modell löschen (optional): ollama rm qwen2.5:0.5b, dann Ollama.app in den Papierkorb."

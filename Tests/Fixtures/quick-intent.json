@@ -1,0 +1,30 @@
+{
+  "_info": "Gemeinsame Testfälle für den Schnellweg ohne KI: Satz → was geöffnet werden soll. kind = app | website | null (dann entscheidet die KI).",
+  "cases": [
+    { "text": "Öffne Spotify", "kind": "app", "target": "spotify" },
+    { "text": "öffne mir bitte mal Spotify", "kind": "app", "target": "spotify" },
+    { "text": "Kannst du Spotify öffnen?", "kind": "app", "target": "spotify" },
+    { "text": "Mach mal den Rechner auf", "kind": "app", "target": "rechner" },
+    { "text": "Starte Google Chrome.", "kind": "app", "target": "google chrome" },
+    { "text": "Hey Helferlein, öffne das Programm Rekordbox", "kind": "app", "target": "rekordbox" },
+    { "text": "open Visual Studio Code", "kind": "app", "target": "visual studio code" },
+    { "text": "Ruf WhatsApp auf", "kind": "app", "target": "whatsapp" },
+    { "text": "Starte Photoshop für mich", "kind": "app", "target": "photoshop" },
+    { "text": "Wetter öffnen", "kind": "app", "target": "wetter" },
+    { "text": "öffne die App Notizen", "kind": "app", "target": "notizen" },
+    { "text": "Bitte starte Discord", "kind": "app", "target": "discord" },
+    { "text": "Könntest du bitte Steam starten", "kind": "app", "target": "steam" },
+    { "text": "launch spotify please", "kind": "app", "target": "spotify" },
+    { "text": "Öffne orf.at", "kind": "website", "target": "orf.at" },
+    { "text": "öffne orf punkt at", "kind": "website", "target": "orf.at" },
+    { "text": "Öffne www.youtube.com", "kind": "website", "target": "www.youtube.com" },
+    { "text": "Öffne meinen Brief an die Gemeinde", "kind": null },
+    { "text": "Öffne die letzte Präsentation", "kind": null },
+    { "text": "öffne das PDF von gestern", "kind": null },
+    { "text": "Schreib mir einen Brief an meine Oma", "kind": null },
+    { "text": "Wie wird das Wetter morgen?", "kind": null },
+    { "text": "Öffne", "kind": null },
+    { "text": "Mach eine Tabelle für mein Haushaltsbuch auf", "kind": null },
+    { "text": "starte eine Präsentation über Kaffee", "kind": null }
+  ]
+}

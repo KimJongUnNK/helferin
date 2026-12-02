@@ -1,7 +1,7 @@
 name: Build
 
-# Baut die Mac-App (DMG zum Herunterladen) und WordCraft mit Deutsch.
-# Jeder Push auf main aktualisiert das Release v<packaging/VERSION> mit beiden Downloads.
+# Baut die Mac-App (DMG), die Windows-App (ZIP) und WordCraft mit Deutsch.
+# Jeder Push auf main aktualisiert das Release v<packaging/VERSION> mit allen Downloads.
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ defaults:
 jobs:
   app:
     name: Helferlein.app
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
@@ -40,6 +40,9 @@ jobs:
           echo "### Swift-Build" >> "$GITHUB_STEP_SUMMARY"
           echo "Warnungen: $(grep -c 'warning:' build.log || true)" >> "$GITHUB_STEP_SUMMARY"
           grep 'warning:' build.log | sort -u | head -50 >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Programm-Suche und Schnellweg testen (gemeinsame Testfälle mit Windows)
+        run: swift test 2>&1 | tee test.log
 
       - name: Eigenständiges Python holen
         run: |
@@ -95,7 +98,7 @@ jobs:
       - name: Fehler als Annotation melden
         if: failure()
         run: |
-          for f in build.log app.log; do
+          for f in build.log test.log app.log; do
             [ -f "$f" ] || continue
             grep -E "error|Error|ERROR|fatal|No such|not found|denied|Traceback" "$f" | head -15 | sed "s/^/::error title=$f::/" || true
             tail -n 8 "$f" | sed "s/^/::error title=$f (Ende)::/"
@@ -114,9 +117,93 @@ jobs:
             gh release create "$TAG" --target "$GITHUB_SHA" --title "Helferlein $TAG" --notes-file packaging/release-notes.md
           gh release upload "$TAG" Helferlein.dmg --clobber
 
+  windows:
+    name: Helferlein für Windows
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Kern testen (Programm-Suche, Schnellweg, KI-Ablauf – gemeinsame Testfälle mit dem Mac)
+        run: dotnet test windows/Helferlein.Core.Tests -c Release --logger "console;verbosity=normal" 2>&1 | tee wintest.log
+
+      - name: Eigenständiges Python holen (für Word/Excel/PowerPoint/PDF)
+        run: |
+          REL=$(gh api repos/astral-sh/python-build-standalone/releases/latest)
+          TAG=$(echo "$REL" | jq -r .tag_name)
+          ASSET=$(echo "$REL" | jq -r '.assets[].name' \
+            | grep -E '^cpython-3\.12\.[0-9]+\+[0-9]+-x86_64-pc-windows-msvc-install_only_stripped\.tar\.gz$' | head -n1)
+          [ -n "$ASSET" ] || ASSET=$(echo "$REL" | jq -r '.assets[].name' \
+            | grep -E '^cpython-3\.12\.[0-9]+\+[0-9]+-x86_64-pc-windows-msvc-install_only\.tar\.gz$' | head -n1)
+          echo "Python: $ASSET"
+          curl -fsSL -o py.tgz "https://github.com/astral-sh/python-build-standalone/releases/download/$TAG/$ASSET"
+          mkdir -p embed && tar -xzf py.tgz -C embed
+          embed/python/python.exe -m pip install -q --no-cache-dir -r helper/requirements.txt
+          # Dokument-Werkzeug mit genau diesem Python testen
+          (cd helper && ../embed/python/python.exe -m unittest -v test_craftdocs)
+          rm -rf embed/python/Lib/{test,idlelib,tkinter,turtledemo,ensurepip} embed/python/tcl embed/python/Lib/site-packages/pip
+          find embed/python -name "__pycache__" -type d -prune -exec rm -rf {} +
+          du -sh embed/python
+
+      - name: App bauen (eine .exe, ohne .NET-Installation lauffähig)
+        run: |
+          dotnet publish windows/Helferlein/Helferlein.csproj -c Release -r win-x64 --self-contained true \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true \
+            -p:Version="$(cat packaging/VERSION)" -o publish 2>&1 | tee winbuild.log
+          mkdir -p dist/Helferlein
+          cp publish/Helferlein.exe dist/Helferlein/
+          cp -R embed/python dist/Helferlein/python
+          cp helper/craftdocs.py dist/Helferlein/
+          cp "windows/Zuerst-lesen.txt" "dist/Helferlein/Zuerst lesen.txt"
+          ls -la dist/Helferlein
+
+      - name: Selbsttest der fertigen App auf echtem Windows
+        run: |
+          set +e
+          dist/Helferlein/Helferlein.exe --selftest "$PWD/selftest.txt" --launch
+          CODE=$?
+          cat selftest.txt
+          echo "### Windows-Selbsttest" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^(OK|FAIL)|GRÜN|FEHLER" selftest.txt >> "$GITHUB_STEP_SUMMARY"
+          exit $CODE
+
+      - name: ZIP erstellen
+        shell: pwsh
+        run: Compress-Archive -Path dist/Helferlein -DestinationPath Helferlein-Windows-x64.zip -CompressionLevel Optimal
+
+      - name: Fehler als Annotation melden
+        if: failure()
+        run: |
+          for f in wintest.log winbuild.log selftest.txt; do
+            [ -f "$f" ] || continue
+            grep -E "error|Error|FAIL|Failed|Traceback" "$f" | head -15 | sed "s/^/::error title=$f::/" || true
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Helferlein-Windows
+          path: Helferlein-Windows-x64.zip
+
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        run: |
+          TAG="v$(cat packaging/VERSION)"
+          for i in 1 2 3 4 5 6; do gh release view "$TAG" >/dev/null 2>&1 && break; sleep 30; done
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Helferlein $TAG" --notes-file packaging/release-notes.md
+          gh release upload "$TAG" Helferlein-Windows-x64.zip --clobber
+
   wordcraft-deutsch:
     name: WordCraft mit Deutsch
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}

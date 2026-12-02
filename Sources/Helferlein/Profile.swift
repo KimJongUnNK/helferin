@@ -257,6 +257,16 @@ enum Style: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Kurze Bestätigung nach dem Öffnen eines Programms oder einer Webseite.
+    func opened(_ app: String) -> String {
+        switch self {
+        case .casual: return "\(app) ist offen."
+        case .ruhig: return "Ich habe \(app) für dich geöffnet."
+        case .witzig: return "Zack, \(app) ist offen."
+        case .ehrenlos: return "\(app) ist offen. Hättest du auch selbst geschafft, digga."
+        }
+    }
+
     func sample(name: String) -> String {
         switch self {
         case .casual: return "Hey \(name), easy, das machen wir zusammen."

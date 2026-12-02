@@ -1,0 +1,33 @@
+HELFERLEIN FÜR WINDOWS – so geht's los
+======================================
+
+1. Den ganzen Ordner „Helferlein“ dorthin legen, wo er bleiben soll
+   (zum Beispiel in „Dokumente“). Nicht im Download-Ordner lassen.
+
+2. „Helferlein.exe“ doppelklicken.
+   Windows sagt beim ersten Mal „Der Computer wurde durch Windows geschützt“:
+   auf „Weitere Informationen“ und dann „Trotzdem ausführen“ klicken.
+   (Helferlein ist nicht bei Microsoft registriert.)
+
+3. Helferlein bereitet sich einmalig vor: Es lädt das KI-Programm Ollama und das
+   Sprachmodell (nur 0,4 GB) und sucht alle deine Programme. Danach geht alles
+   ohne Internet.
+
+4. Vorname und Sprechstil wählen – fertig. Helferlein sitzt unten rechts im
+   Tray neben der Uhr und startet ab jetzt beim Anmelden.
+
+SO BENUTZT DU ES
+- Strg zweimal kurz drücken (in jedem Programm) = Helferlein hört zu.
+- „Öffne Spotify“, „Mach den Rechner auf“, „Starte Word“ – jedes Programm.
+- „Schreib einen Brief an meine Oma“, „Mach eine Einkaufsliste als Tabelle“.
+- „Such das Wetter für morgen“, „Öffne orf.at“.
+- Enter = leise, dann tippen.
+
+ZUHÖREN
+Für Sprache braucht Windows die deutsche Spracherkennung:
+Einstellungen › Zeit und Sprache › Sprache › Deutsch › Optionen › Spracherkennung.
+Ohne sie kannst du einfach tippen.
+
+DEINSTALLIEREN
+Rechtsklick aufs Tray-Symbol › Beenden, dann den Ordner löschen.
+Einstellungen liegen in %APPDATA%\Helferlein, deine Dokumente in Dokumente\Helferlein.
